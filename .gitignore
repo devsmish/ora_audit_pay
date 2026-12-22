@@ -1,8 +1,29 @@
-# Compiled Form Modules
-*.fmx
+# окружение и секреты
+.env
+*.pem
+*.p12
+wallet/
+ewallet.*
 
-# Compiled Menu Modules
-*.mmx
+# данные контейнеров и бэкапы
+data/
+oradata/
+fra/
+backups/
+*.bkp
+*.dmp
+*.log
+!docs/**/*.log
 
-# Compiled Pre-Linked Libraries
-*.plx
+# IDE и ОС
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Python / Java артефакты (по выбору языка сервиса)
+__pycache__/
+*.pyc
+.venv/
+target/
+build/
