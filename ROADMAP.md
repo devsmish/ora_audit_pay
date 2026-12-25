@@ -8,7 +8,7 @@ The full project description and stage details: [docs/PROJECT.md](docs/PROJECT.m
 | No. | Task | Status |
 |---|---|---|
 | 001 | Repository skeleton and documentation | Done |
-| 002 | ADR: Oracle image and version | Open |
+| 002 | ADR: Oracle image and version | Done |
 | 003 | docker-compose: `oraauditpay-oltp` service with volumes and healthcheck | Open |
 | 004 | Connectivity: SQLcl/SQL*Plus, listener, `tnsnames.ora` | Open |
 | 005 | Data persistence check when the container is recreated | Open |
