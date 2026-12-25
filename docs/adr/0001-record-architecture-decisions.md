@@ -1,7 +1,7 @@
 # ADR-0001: Documenting Architectural Decisions in the Repository
 
 - Status: Accepted
-- Date: 2026-11-23
+- Date: 2026-12-23
 - Related tasks: #1
 
 ## Context

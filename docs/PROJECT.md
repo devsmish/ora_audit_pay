@@ -54,12 +54,12 @@ Accounting ledger: clients, accounts, transfers, double-entry bookkeeping entrie
 | `recon_statements`, `recon_results` | external statements and reconciliation results |
 | `fraud_rules`, `fraud_alerts` | anti-fraud rules and alerts |
 
-## 3. Финансовое ядро
+## 3. Financial Core
 
 ### 3.1 Accounting
 - **Strict double-entry bookkeeping.** Every transaction generates accounting entries where the sum of debits equals the sum of credits. This invariant is enforced via a deferred constraint or a trigger, and verified by a dedicated test: the sum of all entries in the system must equal zero.
 - **Chart of accounts.** A hierarchy of balance sheet accounts, comprising both the bank’s internal accounts (for commissions, transit, suspense, and currency conversion) and client accounts built upon them.
-- **Multi-currency support.** Each account is associated with a specific currency; the system maintains a history of exchange rates, handles conversions through distinct accounting entries, and applies explicit rounding rules. All numerical values ​​must use the `NUMBER(p,s)` data type—never `FLOAT`.
+- **Multi-currency support.** Each account is associated with a specific currency; the system maintains a history of exchange rates, handles conversions through distinct accounting entries, and applies explicit rounding rules. All numerical values must use the `NUMBER(p,s)` data type—never `FLOAT`.
 - **Immutability and reversal entries.** Accounting entries cannot be updated or deleted; errors are corrected via a reversing operation. `UPDATE` and `DELETE` operations are prohibited through the use of triggers and schema-level permissions.
 - **Daily balances.** Balance snapshots, trial balances, and "balance as of a specific date."
 
@@ -91,7 +91,7 @@ Key entities include: `customers`, `accounts`, `account_limits`, `transactions`,
 ### 4.2 What is recorded
 - **Who:** database user, application user (passed via `DBMS_APPLICATION_INFO` / `SYS_CONTEXT`), role, IP address and host, session ID
 - **When:** event timestamp (`SYSTIMESTAMP`) and SCN (System Change Number)
-- **What:** entity, primary key, type of action (`INSERT` / `UPDATE` / `DELETE` / status / reversal), "before" and "after" values ​​(in JSON format or by individual columns)
+- **What:** entity, primary key, type of action (`INSERT` / `UPDATE` / `DELETE` / status / reversal), "before" and "after" values (in JSON format or by individual columns)
 - **Why:** operation/request identifier (correlation ID) and the reason for the change (in the case of manual adjustments)
 - **Result:** success or rejection (for failures and limit violations)
 
@@ -168,7 +168,7 @@ Image: `gvenzl/oracle-free` or the official Oracle image.
 
 ### Stage 1. Schema and Instance
 - A dedicated PDB and schemas (owner, application, audit, reporting), along with tablespaces for data and indexes
-- Memory parameters, ARCHIVELOG mode, and FRA (Flash Recovery Area)
+- Memory parameters, ARCHIVELOG mode, and FRA (Fast Recovery Area)
 - Tables, constraints, and indexes; interval partitioning for `transactions` and `audit_trail`
 - Chart of accounts, currencies, and reference data (lookups/dictionaries)
 - **Result:** Migrations create the schema from scratch
@@ -177,7 +177,7 @@ Image: `gvenzl/oracle-free` or the official Oracle image.
 - Double-entry bookkeeping and the invariant that the sum of all ledger entries must equal zero
 - Prohibition of `UPDATE` or `DELETE` operations on ledger entries; use of reversal entries (storno) instead
 - Transaction state machine, holds, limits, and overdraft handling
-- Audit triggers on key entities, batch recording to an `audit_trail`, and propagation of the application user context
+- Audit triggers on key entities, a package for writing to `audit_trail`, and propagation of the application user context
 - Hash-chaining of ledger entries and audit records, along with verification procedures
 - **Result:** Every transaction produces accurate ledger entries and audit records; automated tests verify that all invariants are maintained
 
@@ -257,6 +257,7 @@ For each scenario: a "breakage" script, a runbook, and measurement of RTO/RPO. F
 ```
 ora_audit_pay/
 ├── docker-compose.yml
+├── ROADMAP.md
 ├── db/
 │   ├── migrations/        # Liquibase/Flyway
 │   ├── plsql/             # Packages, triggers
@@ -272,6 +273,7 @@ ora_audit_pay/
 ├── chaos/                 # Chaos engineering (fault-injection) scripts
 ├── runbooks/              # Recovery procedures
 ├── load/                  # Load testing scripts
+├── scripts/               # Environment helper scripts
 └── docs/
 ```
 
@@ -288,7 +290,7 @@ ora_audit_pay/
 - [ ] Image: `gvenzl/oracle-free` or the official one
 - [ ] Migrations: Liquibase or Flyway
 - [ ] Access to Enterprise Edition for Data Guard and advanced security features
-- [ ] Format for "before/after" values ​​in audit logs: JSON or column-based
+- [ ] Format for "before/after" values in audit logs: JSON or column-based
 - [ ] Host resources (RAM, disk)
 
 ## 12. Readiness Criteria
