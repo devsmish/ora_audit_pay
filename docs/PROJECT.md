@@ -150,7 +150,7 @@ Key entities include: `customers`, `accounts`, `account_limits`, `transactions`,
 
 Naming convention: all containers, volumes, and networks carry the `oraauditpay-` prefix (e.g. container `oraauditpay-oltp`, volume `oraauditpay-oltp-data`, network `oraauditpay-net`). Container names are set explicitly via `container_name`.
 
-Image: `gvenzl/oracle-free` or the official Oracle image.
+Image: the official Oracle Database Free container image (`container-registry.oracle.com/database/free`, Full variant), pinned to a version tag (see [ADR-0002](adr/0002-oracle-image.md)). The product is named Oracle AI Database 26ai Free; image tags use `23.26.x`.
 
 ## 7. Principles
 
@@ -200,7 +200,8 @@ Image: `gvenzl/oracle-free` or the official Oracle image.
 
 ### Stage 5. Backups and Encryption
 - RMAN `CONFIGURE`: retention policy, control file autobackup
-- Full backups weekly, daily incremental backups, archived logs
+- Full backups weekly, daily incremental backups (block change tracking is available), archived logs
+- Free edition: RMAN compression and encryption are available; parallel backup/recovery and unused block compression are not, so backups run on a single channel (see the [feature matrix](oracle-free-feature-matrix.md))
 - `CROSSCHECK`, `DELETE OBSOLETE`, `VALIDATE`, `RESTORE VALIDATE`
 - Data Pump for logical exports
 - TDE and backup encryption
@@ -213,7 +214,7 @@ Image: `gvenzl/oracle-free` or the official Oracle image.
 | Loss of a datafile | `RESTORE DATAFILE` / `RECOVER` |
 | Loss of a control file | Recovery from an autobackup |
 | Loss of redo logs | Incomplete recovery |
-| `DELETE` without a `WHERE` clause | PITR (Point-in-Time Recovery) and Flashback |
+| `DELETE` without a `WHERE` clause | Flashback Table / Flashback Query / Flashback Database, and database-level PITR (Free has no tablespace PITR and no table recovery from backups; PDB-level PITR to be verified) |
 | Loss of an entire volume | `RESTORE` to a clean container, `DUPLICATE` |
 | Loss of a TDE wallet | Recovery from a wallet backup |
 | Data tampering (bypassing the application) | Detection via hash chains and auditing |
@@ -236,11 +237,13 @@ For each scenario: a "breakage" script, a runbook, and measurement of RTO/RPO. F
 ### Stage 9. Replication and Standby
 - Manual standby: `DUPLICATE` and periodic application of archived redo logs
 - Manual switchover/failover; description of the procedure
-- Data Guard (if Enterprise Edition is available)
+- Data Guard (not available in Free; used only if an Enterprise Edition environment becomes available)
+- Free edition: the manual standby is the baseline; `DUPLICATE` and manual log apply are to be verified
 - **Result:** A documented switchover to the standby system
 
 ### Stage 10. Security
 - Data Redaction, VPD, role-based access control, Unified Auditing, and Fine-Grained Auditing
+- Check the Unified Auditing state in the chosen image and enable it explicitly where required
 - Data masking for the test schema
 - **Result:** Access matrix and verification that the application cannot modify audit records
 
@@ -281,7 +284,10 @@ ora_audit_pay/
 
 ## 10. Limitations and Risks
 
-- Oracle Free: limited to 12 GB of user data and 2 GB of RAM; availability of certain features depends on the specific edition (e.g., Data Guard, GoldenGate, TDE, Flashback Data Archive, VPD, Data Redaction, specific AWR and partitioning capabilities, and blockchain tables). You must consult the documentation for your chosen version to verify feature availability; if a feature is unavailable, alternatives should be used (e.g., manual encryption at the application level or auditing via triggers).
+- Oracle Free limits: 2 CPUs, 2 GB RAM (SGA and PGA together), 12 GB of user data. There is no support and no patches (including security patches), so the stand stays local and is updated only by moving to a newer image tag.
+- Features confirmed as available in Free: Multitenant (up to 16 PDBs), Partitioning, TDE, RMAN and Data Pump encryption, Data Redaction, VPD, fine-grained auditing, Diagnostics and Tuning packs (AWR), Flashback Table and Flashback Database, Transactional Event Queues, Lock-Free Reservation.
+- Features confirmed as unavailable in Free: Data Guard and Active Data Guard, Flashback Transaction (Query), parallel backup and recovery, tablespace PITR, table recovery from RMAN backups, parallel query/DML and parallel Data Pump, Database Resource Manager. Alternatives are listed in the [feature matrix](oracle-free-feature-matrix.md).
+- Not confirmed by the documentation and to be verified at runtime: blockchain tables, classic Advanced Queuing, PDB-level PITR, `RMAN DUPLICATE` for a standby.
 - Running multiple Oracle instances simultaneously requires significant host resources; therefore, they should be started in stages.
 - Oracle images may require the acceptance of a license agreement.
 - This is an educational project; it is not a functional payment system and does not claim to comply with regulatory requirements (such as PCI DSS).
@@ -289,9 +295,9 @@ ora_audit_pay/
 ## 11. Open Questions
 
 - [ ] Service language: Python (FastAPI) or Java (Spring Boot)
-- [ ] Image: `gvenzl/oracle-free` or the official one
+- [x] Image: the official Oracle Database Free image (Full, pinned), see [ADR-0002](adr/0002-oracle-image.md)
 - [ ] Migrations: Liquibase or Flyway
-- [ ] Access to Enterprise Edition for Data Guard and advanced security features
+- [ ] Access to an Enterprise Edition environment for Data Guard (not available in Free)
 - [ ] Format for "before/after" values in audit logs: JSON or column-based
 - [ ] Host resources (RAM, disk)
 
