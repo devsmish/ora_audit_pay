@@ -5,9 +5,11 @@ and versioning follows [SemVer](https://semver.org/) (breaking changes are permi
 
 ## [Unreleased]
 
+<!-- Filled in on the release branch when the release is assembled. -->
+
 ### Added
 - Repository skeleton: directory structure, README, CHANGELOG, LICENSE (MIT), CONTRIBUTING, SECURITY.
 - Comprehensive project description and roadmap (`docs/PROJECT.md`).
-- Issue and pull request templates, task management process (`oraledger/oraledger/docs/issues`, `docs/pull-requests`).
+- Issue and pull request templates, task tracking process (`ROADMAP.md`, GitHub Issues).
 - ADR-0001: documentation of architectural decisions within the repository.
-- `.gitignore`, `../../.editorconfig`, `../../.env.example`.
+- `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`.

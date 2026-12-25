@@ -8,8 +8,8 @@ while the domain—involving double-entry bookkeeping, an immutable ledger, an a
 
 ## Status
 
-Stage 0 (environment setup): in progress. Current roadmap: [docs/PROJECT.md](../../docs/PROJECT.md#8-дорожная-карта).
-Task list: [docs/issues/](../../ROADMAP.md). Change log: [CHANGELOG.md](../../CHANGELOG.md).
+Stage 0 (environment setup): in progress. Current roadmap: [docs/PROJECT.md](docs/PROJECT.md#8-roadmap).
+Task list: [ROADMAP.md](ROADMAP.md) and GitHub Issues. Change log: [CHANGELOG.md](CHANGELOG.md).
 
 ## What’s Inside (Plan)
 
@@ -23,16 +23,16 @@ Task list: [docs/issues/](../../ROADMAP.md). Change log: [CHANGELOG.md](../../CH
 
 | Directory | Purpose |
 |---|---|
-| `../ora_audit_pay/db` | Migrations, PL/SQL code, audit schema, tests |
-| `../ora_audit_pay/api` | REST service (language TBD; see `docs/issues`) |
-| `../ora_audit_pay/dwh` | Data warehouse schema and load processes |
-| `../ora_audit_pay/recon` | Reconciliation against external statements |
-| `../ora_audit_pay/backup` | RMAN, Data Pump, and backup scheduling |
-| `../ora_audit_pay/chaos` | "Chaos" (fault-injection) scripts for drills |
-| `../ora_audit_pay/runbooks` | Step-by-step recovery procedures |
-| `../ora_audit_pay/load` | Load testing scripts |
-| `../ora_audit_pay/scripts` | Auxiliary environment/setup scripts |
-| `../ora_audit_pay/docs/` | Project documentation, ADRs, tasks, and PR descriptions |
+| `db` | Migrations, PL/SQL code, audit schema, tests |
+| `api` | REST service (language TBD; see ADR-0003) |
+| `dwh` | Data warehouse schema and load processes |
+| `recon` | Reconciliation against external statements |
+| `backup` | RMAN, Data Pump, and backup scheduling |
+| `chaos` | "Chaos" (fault-injection) scripts for drills |
+| `runbooks` | Step-by-step recovery procedures |
+| `load` | Load testing scripts |
+| `scripts` | Auxiliary environment/setup scripts |
+| `docs/` | Project documentation and ADRs |
 
 ## Quick Start
 
@@ -40,7 +40,7 @@ Will be available after the completion of Stage 0 (docker-compose and startup sc
 
 ## Working on the Project
 
-Guidelines for branches, commits, tasks, and PRs: [CONTRIBUTING.md](../../CONTRIBUTING.md).
+Guidelines for branches, commits, tasks, and PRs: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

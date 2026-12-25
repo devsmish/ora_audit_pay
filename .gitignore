@@ -1,11 +1,11 @@
-# окружение и секреты
+# environment and secrets
 .env
 *.pem
 *.p12
 wallet/
 ewallet.*
 
-# данные контейнеров и бэкапы
+# container data and backups
 data/
 oradata/
 fra/
@@ -15,13 +15,13 @@ backups/
 *.log
 !docs/**/*.log
 
-# IDE и ОС
+# IDE and OS
 .idea/
 .vscode/
 *.swp
 .DS_Store
 
-# Python / Java артефакты (по выбору языка сервиса)
+# Python / Java artifacts (depending on the chosen service language)
 __pycache__/
 *.pyc
 .venv/

@@ -54,12 +54,12 @@ Accounting ledger: clients, accounts, transfers, double-entry bookkeeping entrie
 | `recon_statements`, `recon_results` | external statements and reconciliation results |
 | `fraud_rules`, `fraud_alerts` | anti-fraud rules and alerts |
 
-## 3. Финансовое ядро
+## 3. Financial Core
 
 ### 3.1 Accounting
 - **Strict double-entry bookkeeping.** Every transaction generates accounting entries where the sum of debits equals the sum of credits. This invariant is enforced via a deferred constraint or a trigger, and verified by a dedicated test: the sum of all entries in the system must equal zero.
 - **Chart of accounts.** A hierarchy of balance sheet accounts, comprising both the bank’s internal accounts (for commissions, transit, suspense, and currency conversion) and client accounts built upon them.
-- **Multi-currency support.** Each account is associated with a specific currency; the system maintains a history of exchange rates, handles conversions through distinct accounting entries, and applies explicit rounding rules. All numerical values ​​must use the `NUMBER(p,s)` data type—never `FLOAT`.
+- **Multi-currency support.** Each account is associated with a specific currency; the system maintains a history of exchange rates, handles conversions through distinct accounting entries, and applies explicit rounding rules. All numerical values must use the `NUMBER(p,s)` data type—never `FLOAT`.
 - **Immutability and reversal entries.** Accounting entries cannot be updated or deleted; errors are corrected via a reversing operation. `UPDATE` and `DELETE` operations are prohibited through the use of triggers and schema-level permissions.
 - **Daily balances.** Balance snapshots, trial balances, and "balance as of a specific date."
 
@@ -91,7 +91,7 @@ Key entities include: `customers`, `accounts`, `account_limits`, `transactions`,
 ### 4.2 What is recorded
 - **Who:** database user, application user (passed via `DBMS_APPLICATION_INFO` / `SYS_CONTEXT`), role, IP address and host, session ID
 - **When:** event timestamp (`SYSTIMESTAMP`) and SCN (System Change Number)
-- **What:** entity, primary key, type of action (`INSERT` / `UPDATE` / `DELETE` / status / reversal), "before" and "after" values ​​(in JSON format or by individual columns)
+- **What:** entity, primary key, type of action (`INSERT` / `UPDATE` / `DELETE` / status / reversal), "before" and "after" values (in JSON format or by individual columns)
 - **Why:** operation/request identifier (correlation ID) and the reason for the change (in the case of manual adjustments)
 - **Result:** success or rejection (for failures and limit violations)
 
@@ -141,14 +141,16 @@ Key entities include: `customers`, `accounts`, `account_limits`, `transactions`,
 ```
 
 `docker-compose` setup:
-- `oracle-oltp`: Oracle Database Free, with volumes for datafiles and the Fast Recovery Area (FRA)
-- `oracle-dwh`: a separate instance for a data warehouse
-- `oracle-standby`: a standby instance (provisioned via `DUPLICATE`)
-- `api`: a REST service
-- `backup-runner`: a scheduler for backups and recovery drills
+- `oraauditpay-oltp`: Oracle Database Free, with volumes for datafiles and the Fast Recovery Area (FRA)
+- `oraauditpay-dwh`: a separate instance for a data warehouse
+- `oraauditpay-standby`: a standby instance (provisioned via `DUPLICATE`)
+- `oraauditpay-api`: a REST service
+- `oraauditpay-backup-runner`: a scheduler for backups and recovery drills
 - (optional) `grafana` + `oracledb_exporter`
 
-Image: `gvenzl/oracle-free` or the official Oracle image.
+Naming convention: all containers, volumes, and networks carry the `oraauditpay-` prefix (e.g. container `oraauditpay-oltp`, volume `oraauditpay-oltp-data`, network `oraauditpay-net`). Container names are set explicitly via `container_name`.
+
+Image: the official Oracle Database Free container image (`container-registry.oracle.com/database/free`, Full variant), pinned to a version tag (see [ADR-0002](adr/0002-oracle-image.md)). The product is named Oracle AI Database 26ai Free; image tags use `23.26.x`.
 
 ## 7. Principles
 
@@ -168,7 +170,7 @@ Image: `gvenzl/oracle-free` or the official Oracle image.
 
 ### Stage 1. Schema and Instance
 - A dedicated PDB and schemas (owner, application, audit, reporting), along with tablespaces for data and indexes
-- Memory parameters, ARCHIVELOG mode, and FRA (Flash Recovery Area)
+- Memory parameters, ARCHIVELOG mode, and FRA (Fast Recovery Area)
 - Tables, constraints, and indexes; interval partitioning for `transactions` and `audit_trail`
 - Chart of accounts, currencies, and reference data (lookups/dictionaries)
 - **Result:** Migrations create the schema from scratch
@@ -177,7 +179,7 @@ Image: `gvenzl/oracle-free` or the official Oracle image.
 - Double-entry bookkeeping and the invariant that the sum of all ledger entries must equal zero
 - Prohibition of `UPDATE` or `DELETE` operations on ledger entries; use of reversal entries (storno) instead
 - Transaction state machine, holds, limits, and overdraft handling
-- Audit triggers on key entities, batch recording to an `audit_trail`, and propagation of the application user context
+- Audit triggers on key entities, a package for writing to `audit_trail`, and propagation of the application user context
 - Hash-chaining of ledger entries and audit records, along with verification procedures
 - **Result:** Every transaction produces accurate ledger entries and audit records; automated tests verify that all invariants are maintained
 
@@ -198,7 +200,8 @@ Image: `gvenzl/oracle-free` or the official Oracle image.
 
 ### Stage 5. Backups and Encryption
 - RMAN `CONFIGURE`: retention policy, control file autobackup
-- Full backups weekly, daily incremental backups, archived logs
+- Full backups weekly, daily incremental backups (block change tracking is available), archived logs
+- Free edition: RMAN compression and encryption are available; parallel backup/recovery and unused block compression are not, so backups run on a single channel (see the [feature matrix](oracle-free-feature-matrix.md))
 - `CROSSCHECK`, `DELETE OBSOLETE`, `VALIDATE`, `RESTORE VALIDATE`
 - Data Pump for logical exports
 - TDE and backup encryption
@@ -211,7 +214,7 @@ Image: `gvenzl/oracle-free` or the official Oracle image.
 | Loss of a datafile | `RESTORE DATAFILE` / `RECOVER` |
 | Loss of a control file | Recovery from an autobackup |
 | Loss of redo logs | Incomplete recovery |
-| `DELETE` without a `WHERE` clause | PITR (Point-in-Time Recovery) and Flashback |
+| `DELETE` without a `WHERE` clause | Flashback Table / Flashback Query / Flashback Database, and database-level PITR (Free has no tablespace PITR and no table recovery from backups; PDB-level PITR to be verified) |
 | Loss of an entire volume | `RESTORE` to a clean container, `DUPLICATE` |
 | Loss of a TDE wallet | Recovery from a wallet backup |
 | Data tampering (bypassing the application) | Detection via hash chains and auditing |
@@ -234,11 +237,13 @@ For each scenario: a "breakage" script, a runbook, and measurement of RTO/RPO. F
 ### Stage 9. Replication and Standby
 - Manual standby: `DUPLICATE` and periodic application of archived redo logs
 - Manual switchover/failover; description of the procedure
-- Data Guard (if Enterprise Edition is available)
+- Data Guard (not available in Free; used only if an Enterprise Edition environment becomes available)
+- Free edition: the manual standby is the baseline; `DUPLICATE` and manual log apply are to be verified
 - **Result:** A documented switchover to the standby system
 
 ### Stage 10. Security
 - Data Redaction, VPD, role-based access control, Unified Auditing, and Fine-Grained Auditing
+- Check the Unified Auditing state in the chosen image and enable it explicitly where required
 - Data masking for the test schema
 - **Result:** Access matrix and verification that the application cannot modify audit records
 
@@ -257,6 +262,7 @@ For each scenario: a "breakage" script, a runbook, and measurement of RTO/RPO. F
 ```
 ora_audit_pay/
 ├── docker-compose.yml
+├── ROADMAP.md
 ├── db/
 │   ├── migrations/        # Liquibase/Flyway
 │   ├── plsql/             # Packages, triggers
@@ -272,12 +278,16 @@ ora_audit_pay/
 ├── chaos/                 # Chaos engineering (fault-injection) scripts
 ├── runbooks/              # Recovery procedures
 ├── load/                  # Load testing scripts
+├── scripts/               # Environment helper scripts
 └── docs/
 ```
 
 ## 10. Limitations and Risks
 
-- Oracle Free: limited to 12 GB of user data and 2 GB of RAM; availability of certain features depends on the specific edition (e.g., Data Guard, GoldenGate, TDE, Flashback Data Archive, VPD, Data Redaction, specific AWR and partitioning capabilities, and blockchain tables). You must consult the documentation for your chosen version to verify feature availability; if a feature is unavailable, alternatives should be used (e.g., manual encryption at the application level or auditing via triggers).
+- Oracle Free limits: 2 CPUs, 2 GB RAM (SGA and PGA together), 12 GB of user data. There is no support and no patches (including security patches), so the stand stays local and is updated only by moving to a newer image tag.
+- Features confirmed as available in Free: Multitenant (up to 16 PDBs), Partitioning, TDE, RMAN and Data Pump encryption, Data Redaction, VPD, fine-grained auditing, Diagnostics and Tuning packs (AWR), Flashback Table and Flashback Database, Transactional Event Queues, Lock-Free Reservation.
+- Features confirmed as unavailable in Free: Data Guard and Active Data Guard, Flashback Transaction (Query), parallel backup and recovery, tablespace PITR, table recovery from RMAN backups, parallel query/DML and parallel Data Pump, Database Resource Manager. Alternatives are listed in the [feature matrix](oracle-free-feature-matrix.md).
+- Not confirmed by the documentation and to be verified at runtime: blockchain tables, classic Advanced Queuing, PDB-level PITR, `RMAN DUPLICATE` for a standby.
 - Running multiple Oracle instances simultaneously requires significant host resources; therefore, they should be started in stages.
 - Oracle images may require the acceptance of a license agreement.
 - This is an educational project; it is not a functional payment system and does not claim to comply with regulatory requirements (such as PCI DSS).
@@ -285,10 +295,10 @@ ora_audit_pay/
 ## 11. Open Questions
 
 - [ ] Service language: Python (FastAPI) or Java (Spring Boot)
-- [ ] Image: `gvenzl/oracle-free` or the official one
+- [x] Image: the official Oracle Database Free image (Full, pinned), see [ADR-0002](adr/0002-oracle-image.md)
 - [ ] Migrations: Liquibase or Flyway
-- [ ] Access to Enterprise Edition for Data Guard and advanced security features
-- [ ] Format for "before/after" values ​​in audit logs: JSON or column-based
+- [ ] Access to an Enterprise Edition environment for Data Guard (not available in Free)
+- [ ] Format for "before/after" values in audit logs: JSON or column-based
 - [ ] Host resources (RAM, disk)
 
 ## 12. Readiness Criteria
