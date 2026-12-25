@@ -141,12 +141,14 @@ Key entities include: `customers`, `accounts`, `account_limits`, `transactions`,
 ```
 
 `docker-compose` setup:
-- `oracle-oltp`: Oracle Database Free, with volumes for datafiles and the Fast Recovery Area (FRA)
-- `oracle-dwh`: a separate instance for a data warehouse
-- `oracle-standby`: a standby instance (provisioned via `DUPLICATE`)
-- `api`: a REST service
-- `backup-runner`: a scheduler for backups and recovery drills
+- `oraauditpay-oltp`: Oracle Database Free, with volumes for datafiles and the Fast Recovery Area (FRA)
+- `oraauditpay-dwh`: a separate instance for a data warehouse
+- `oraauditpay-standby`: a standby instance (provisioned via `DUPLICATE`)
+- `oraauditpay-api`: a REST service
+- `oraauditpay-backup-runner`: a scheduler for backups and recovery drills
 - (optional) `grafana` + `oracledb_exporter`
+
+Naming convention: all containers, volumes, and networks carry the `oraauditpay-` prefix (e.g. container `oraauditpay-oltp`, volume `oraauditpay-oltp-data`, network `oraauditpay-net`). Container names are set explicitly via `container_name`.
 
 Image: `gvenzl/oracle-free` or the official Oracle image.
 

@@ -8,8 +8,8 @@ Implemented: none (repository skeleton).
 
 ## Target Components
 
-- `oracle-oltp`: primary database (Oracle Database Free)
-- `oracle-dwh`: data warehouse
-- `oracle-standby`: standby instance
-- `api`: REST service
-- `backup-runner`: backups and drills
+- `oraauditpay-oltp`: primary database (Oracle Database Free)
+- `oraauditpay-dwh`: data warehouse
+- `oraauditpay-standby`: standby instance
+- `oraauditpay-api`: REST service
+- `oraauditpay-backup-runner`: backups and drills
