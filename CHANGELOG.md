@@ -5,6 +5,8 @@ and versioning follows [SemVer](https://semver.org/) (breaking changes are permi
 
 ## [Unreleased]
 
+<!-- Filled in on the release branch when the release is assembled. -->
+
 ### Added
 - Repository skeleton: directory structure, README, CHANGELOG, LICENSE (MIT), CONTRIBUTING, SECURITY.
 - Comprehensive project description and roadmap (`docs/PROJECT.md`).
